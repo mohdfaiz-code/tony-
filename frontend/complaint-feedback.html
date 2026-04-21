@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Complaint Feedback - Telangana Police</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-glow"></div>
+  
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <img src="pngwing.com.png" alt="Logo">
+      <span>Telangana Police</span>
+    </a>
+    <a href="index.html" class="btn btn-outline">Back to Home</a>
+  </nav>
+
+  <div class="container animate-fade-in" style="max-width: 800px;">
+    <h1 class="heading-primary" style="font-size: 2.5rem; text-align: center;">Rate Your Complaint Experience</h1>
+    <p style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem;">Please share your honest rating based on your experience at the station.</p>
+    
+    <div class="glass-card">
+      <form id="complaintFbForm">
+        
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Complaint Number</label>
+            <input type="text" id="ComplaintNumber" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Your Name</label>
+            <input type="text" id="Name" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="text" id="PhoneNumber" class="form-control" pattern="^[6-9]\d{9}$" title="Valid 10 digit Indian number" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Police Station</label>
+            <select id="PoliceStation" class="form-control" required>
+              <option value="" disabled selected>Select station...</option>
+              <option value="Hyderabad Central">Hyderabad Central</option>
+              <option value="Cyberabad">Cyberabad</option>
+              <option value="Rachakonda">Rachakonda</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Feedback Notes</label>
+          <textarea id="Feedbacktext" class="form-control" rows="3" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" style="display:flex; justify-content: space-between; align-items:center;">
+            <span>Rate your experience (1 - 5)</span>
+            <span id="ratingDisplay" style="font-size: 1.5rem; font-weight: bold; color: var(--accent);">3 / 5</span>
+          </label>
+            
+          <input type="range" id="Rating" min="1" max="5" value="3" style="width: 100%; cursor: pointer;" 
+                 oninput="document.getElementById('ratingDisplay').innerText = this.value + ' / 5'">
+        </div>
+
+        <button type="submit" class="btn btn-accent" style="width: 100%; justify-content: center; margin-top: 2rem;">
+          Submit Rating
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.getElementById('complaintFbForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const payload = {
+        ComplaintNumber: document.getElementById('ComplaintNumber').value,
+        Name: document.getElementById('Name').value,
+        PhoneNumber: document.getElementById('PhoneNumber').value,
+        PoliceStation: document.getElementById('PoliceStation').value,
+        Feedbacktext: document.getElementById('Feedbacktext').value,
+        Rating: document.getElementById('Rating').value,
+      };
+
+      const res = await window.api.submitForm('sendComplaintFeedback', payload);
+      if(res.success) {
+        document.getElementById('complaintFbForm').reset();
+        document.getElementById('ratingDisplay').innerText = '3 / 5';
+      }
+    });
+  </script>
+</body>
+</html>

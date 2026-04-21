@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>High Authority Login - Telangana Police</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body style="justify-content: center; align-items: center;">
+  <div class="bg-glow"></div>
+  <div class="bg-glow-right"></div>
+  
+  <div class="container animate-fade-in" style="max-width: 450px; padding: 0;">
+    <div class="glass-card" style="text-align: center;">
+      <h2 class="heading-secondary" style="margin-bottom: 0.5rem; color: var(--accent);">High Authority Portal</h2>
+      <p style="color: var(--text-muted); margin-bottom: 2rem;">DGP / CP level authentication</p>
+      
+      <form id="loginForm">
+        <div class="form-group" style="text-align: left;">
+          <label class="form-label">Admin Username</label>
+          <input type="text" id="username" class="form-control" placeholder="E.g. highAdmin" required>
+        </div>
+        <div class="form-group" style="text-align: left;">
+          <label class="form-label">Secure Passkey</label>
+          <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-accent" style="width: 100%; margin-top: 1rem;">
+          Verify & Login
+        </button>
+      </form>
+      
+      <div style="margin-top: 1.5rem;">
+        <a href="index.html" style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">← Cancel</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value
+      };
+      
+      const res = await window.api.submitForm('login', payload);
+      if(res.success && res.data.role === 'authority') {
+        localStorage.setItem('session_token', res.data.token);
+        localStorage.setItem('session_role', res.data.role);
+        window.location.href = 'dashboard_admin.html';
+      } else if (res.success && res.data.role !== 'authority') {
+        window.api.showToast('You do not have High Authority tier permissions.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>

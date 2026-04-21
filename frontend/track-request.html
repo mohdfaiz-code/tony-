@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Track Request - Telangana Police</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-glow"></div>
+  
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <img src="pngwing.com.png" alt="Logo" style="width: 70px; height: 70px;">
+      <span>Telangana Police</span>
+    </a>
+    <a href="index.html" class="btn btn-outline">Back</a>
+  </nav>
+
+  <div class="container animate-fade-in" style="max-width: 600px;">
+    <h1 class="heading-primary" style="font-size: 2.5rem; text-align: center;">Track Your Request</h1>
+    
+    <div class="glass-card" style="margin-top: 2rem;">
+      <form id="trackForm">
+        <div class="form-group">
+          <label class="form-label">Enter Complaint or Application Number</label>
+          <input type="text" id="complaintInput" class="form-control" placeholder="TS-COMP-XXXX" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+          Check Status
+        </button>
+      </form>
+
+      <div id="statusResult" style="display: none; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--surface-border);">
+        <h3 style="color: var(--text-primary); margin-bottom: 1rem;">Tracking Details</h3>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+          <span style="color: var(--text-secondary);">Current Status:</span>
+          <span id="statusBadge" class="status-badge status-pending">In Progress</span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Last Updated:</span>
+          <span id="lastUpdated" style="color: var(--text-primary); font-family: monospace;"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.getElementById('trackForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const complaintInput = document.getElementById('complaintInput').value;
+      
+      try {
+        const res = await fetch(`http://localhost:5000/U/track/${complaintInput}`);
+        const payload = await res.json();
+        
+        if (payload.success) {
+          document.getElementById('statusResult').style.display = 'block';
+          document.getElementById('statusBadge').innerText = payload.data.status;
+          document.getElementById('lastUpdated').innerText = new Date(payload.data.createdAt).toLocaleDateString();
+          window.api.showToast('Complaint found.', 'success');
+        } else {
+          document.getElementById('statusResult').style.display = 'none';
+          window.api.showToast('Complaint not found in database.', 'error');
+        }
+      } catch (err) {
+        window.api.showToast('Server connection error.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>

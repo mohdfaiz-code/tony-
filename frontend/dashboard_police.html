@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Police Station Dashboard - Telangana Police</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-glow"></div>
+  
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <img src="pngwing.com.png" alt="Logo">
+      <span>Station Dashboard</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#" onclick="switchTab('complaints')">Complaints</a></li>
+      <li><a href="#" onclick="switchTab('complaintFb')">Complaint Feedbacks</a></li>
+      <li><a href="#" onclick="logout()" class="btn btn-outline" style="padding: 0.5rem 1rem;">Logout</a></li>
+    </ul>
+  </nav>
+
+  <div class="container animate-fade-in">
+    <!-- Complaints Tab -->
+    <div id="tab-complaints" style="display: block;">
+      <h2 class="heading-secondary">Recent Complaints</h2>
+      <div class="glass-card table-container" style="padding: 0;">
+        <table id="complaintsTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Date</th>
+              <th>Name</th>
+              <th>Station</th>
+              <th>Contact</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="7" style="text-align: center;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Complaint Feedback Tab -->
+    <div id="tab-complaintFb" style="display: none;">
+      <h2 class="heading-secondary">Complaint Feedback Reviews</h2>
+      <div class="glass-card table-container" style="padding: 0;">
+        <table id="complaintFbTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Complaint Number</th>
+              <th>Reviewer</th>
+              <th>Station</th>
+              <th>Rating</th>
+              <th>Feedback</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="6" style="text-align: center;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    // Security check
+    if(localStorage.getItem('session_role') !== 'police') {
+      window.location.href = 'login_police.html';
+    }
+
+    function logout() {
+      localStorage.removeItem('session_token');
+      localStorage.removeItem('session_role');
+      window.location.href = 'index.html';
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tab-complaints').style.display = tab === 'complaints' ? 'block' : 'none';
+      document.getElementById('tab-complaintFb').style.display = tab === 'complaintFb' ? 'block' : 'none';
+    }
+
+    async function loadDashboards() {
+      // Load complaints
+      const complaints = await window.api.fetchData('getusercomplain');
+      window.complaintsData = complaints; // Save globally for the modal
+      const compBody = document.querySelector('#complaintsTable tbody');
+      compBody.innerHTML = complaints.map(c => {
+        let statusClass = 'pending';
+        if (c.status === 'Resolved' || c.status === 'Completed') statusClass = 'approved';
+        if (c.status === 'Denied') statusClass = 'rejected';
+        
+        return `
+        <tr>
+          <td>${c.complaintNumber || '#' + c.id}</td>
+          <td>${new Date(c.createdAt).toLocaleDateString()}</td>
+          <td>${c.name}</td>
+          <td>${c.policeStationName}</td>
+          <td>${c.phoneNo}</td>
+          <td><span class="status-badge status-${statusClass}">${c.status}</span></td>
+          <td><button class="btn btn-outline" onclick="openViewModal('${c.complaintNumber || c.id}')" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">View</button></td>
+        </tr>
+      `}).join('') || '<tr><td colspan="7" style="text-align:center;">No complaints found.</td></tr>';
+
+      // Load Complaint Feedback
+      const firtable = await window.api.fetchData('sendComplaintFeedbackAPI');
+      const firBody = document.querySelector('#complaintFbTable tbody');
+      firBody.innerHTML = firtable.map(f => `
+        <tr>
+          <td>#${f.id}</td>
+          <td>${f.complaintNumber}</td>
+          <td>${f.name}</td>
+          <td>${f.policeStation}</td>
+          <td><strong style="color:var(--accent)">${f.rating}/5</strong></td>
+          <td>${f.feedbacktext.substring(0, 30)}...</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" style="text-align:center;">No feedback found.</td></tr>';
+    }
+
+    window.addEventListener('DOMContentLoaded', loadDashboards);
+
+    // Modal Logic
+    function openViewModal(idOrComplaint) {
+      const complaint = window.complaintsData.find(c => c.complaintNumber === idOrComplaint || c.id == idOrComplaint);
+      if(!complaint) return;
+      
+      document.getElementById('modalComplaint').innerText = complaint.complaintNumber || '#' + complaint.id;
+      document.getElementById('modalDate').innerText = new Date(complaint.createdAt).toLocaleString();
+      document.getElementById('modalName').innerText = complaint.name;
+      document.getElementById('modalContact').innerText = `${complaint.phoneNo} / ${complaint.email}`;
+      document.getElementById('modalAddress').innerText = `${complaint.address} (${complaint.pinCode})`;
+      document.getElementById('modalStation').innerText = complaint.policeStationName;
+      document.getElementById('modalDesc').innerText = complaint.complaint;
+      
+      const imgContainer = document.getElementById('modalImgContainer');
+      if (complaint.imgUpload) {
+        imgContainer.style.display = 'block';
+        document.getElementById('modalImg').src = complaint.imgUpload;
+      } else {
+        imgContainer.style.display = 'none';
+      }
+
+      document.getElementById('modalStatusSelect').value = complaint.status;
+      document.getElementById('viewModal').classList.add('show');
+    }
+
+    function closeViewModal() {
+      document.getElementById('viewModal').classList.remove('show');
+    }
+
+    async function updateComplaintStatus() {
+      const complaintNumber = document.getElementById('modalComplaint').innerText;
+      const newStatus = document.getElementById('modalStatusSelect').value;
+      const btn = document.getElementById('updateStatusBtn');
+      
+      btn.innerText = 'Updating...';
+      btn.disabled = true;
+
+      const res = await window.api.submitForm('updateComplaintStatus', { complaintNumber, status: newStatus });
+      if (res.success) {
+        closeViewModal();
+        loadDashboards(); // refresh the table
+      }
+      
+      btn.innerText = 'Update Status';
+      btn.disabled = false;
+    }
+  </script>
+
+  <!-- View Modal -->
+  <div id="viewModal" class="modal">
+    <div class="modal-content">
+      <button class="close-btn" onclick="closeViewModal()">&times;</button>
+      <div class="modal-header">
+        <h3>Complaint Details</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">ID: <span id="modalComplaint"></span> | Date: <span id="modalDate"></span></p>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 0.5rem;">
+        <p><strong>Complainant:</strong> <span id="modalName"></span></p>
+        <p><strong>Contact:</strong> <span id="modalContact"></span></p>
+        <p><strong>Address:</strong> <span id="modalAddress"></span></p>
+        <p><strong>Station:</strong> <span id="modalStation"></span></p>
+        <div>
+          <strong>Description:</strong>
+          <div style="background: rgba(0,0,0,0.03); padding: 1rem; border-radius: 8px; margin-top: 0.5rem;" id="modalDesc"></div>
+        </div>
+        <div id="modalImgContainer" style="display: none; margin-top: 1rem;">
+          <strong>Uploaded Evidence:</strong>
+          <img id="modalImg" src="" alt="Evidence" style="max-width: 100%; border-radius: 8px; margin-top: 0.5rem; max-height: 300px; object-fit: contain; cursor: pointer;" onclick="window.open(this.src)"/>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div style="flex-grow: 1;">
+          <label class="form-label" style="margin-bottom: 0.2rem; font-size: 0.9rem;">Change Status</label>
+          <select id="modalStatusSelect" class="form-control" style="padding: 0.5rem;">
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Completed">Completed</option>
+            <option value="Denied">Denied</option>
+          </select>
+        </div>
+        <button id="updateStatusBtn" class="btn btn-primary" onclick="updateComplaintStatus()" style="padding: 0.5rem 1rem;">Update Status</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

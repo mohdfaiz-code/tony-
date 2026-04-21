@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Authority Dashboard - Telangana Police</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-glow"></div>
+  
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <img src="pngwing.com.png" alt="Logo">
+      <span>High Authority Portal</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#" onclick="switchTab('appointments')">Appointments</a></li>
+      <li><a href="#" onclick="switchTab('feedback')">General Feedback</a></li>
+      <li><a href="#" onclick="logout()" class="btn btn-outline" style="padding: 0.5rem 1rem;">Logout</a></li>
+    </ul>
+  </nav>
+
+  <div class="container animate-fade-in">
+    <!-- Analytics Header -->
+    <div class="grid-2" style="margin-bottom: 2rem;">
+      <div class="glass-card" style="padding: 1.5rem;">
+        <h3 style="color: var(--text-secondary); margin-bottom: 0.5rem;">Total Appointments</h3>
+        <p id="stat-app" style="font-size: 2.5rem; font-weight: 700; color: var(--primary);">0</p>
+      </div>
+      <div class="glass-card" style="padding: 1.5rem;">
+        <h3 style="color: var(--text-secondary); margin-bottom: 0.5rem;">Average Station Rating</h3>
+        <p id="stat-rating" style="font-size: 2.5rem; font-weight: 700; color: var(--accent);">0.0 / 5</p>
+      </div>
+    </div>
+
+    <!-- Appointments Tab -->
+    <div id="tab-appointments" style="display: block;">
+      <h2 class="heading-secondary">Recent Citizen Appointments</h2>
+      <div class="glass-card table-container" style="padding: 0;">
+        <table id="appTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Date</th>
+              <th>Name</th>
+              <th>Contact</th>
+              <th>Purpose</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="7" style="text-align: center;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- General Feedback Tab -->
+    <div id="tab-feedback" style="display: none;">
+      <h2 class="heading-secondary">General Feedback Reports</h2>
+      <div class="glass-card table-container" style="padding: 0;">
+        <table id="fbTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Date</th>
+              <th>Station</th>
+              <th>Rating</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="5" style="text-align: center;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    if(localStorage.getItem('session_role') !== 'authority') {
+      window.location.href = 'login_admin.html';
+    }
+
+    function logout() {
+      localStorage.removeItem('session_token');
+      localStorage.removeItem('session_role');
+      window.location.href = 'index.html';
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tab-appointments').style.display = tab === 'appointments' ? 'block' : 'none';
+      document.getElementById('tab-feedback').style.display = tab === 'feedback' ? 'block' : 'none';
+    }
+
+    async function loadDashboards() {
+      // Load appointments
+      const appointments = await window.api.fetchData('getuserapointment');
+      window.appointmentsData = appointments; // For modal
+      document.getElementById('stat-app').innerText = appointments.length;
+
+      const appBody = document.querySelector('#appTable tbody');
+      appBody.innerHTML = appointments.map(a => {
+        let statusClass = 'pending';
+        if (a.status === 'Approved') statusClass = 'approved';
+        if (a.status === 'Rejected') statusClass = 'rejected';
+        return `
+        <tr>
+          <td>#${a.id}</td>
+          <td>${new Date(a.createdAt).toLocaleDateString()}</td>
+          <td>${a.name}</td>
+          <td>${a.phoneNo}</td>
+          <td>${a.purpose}</td>
+          <td><span class="status-badge status-${statusClass}">${a.status || 'Pending'}</span></td>
+          <td><button class="btn btn-outline" onclick="openAppModal('${a.id}')" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">Manage</button></td>
+        </tr>
+      `}).join('') || '<tr><td colspan="7" style="text-align:center;">No appointments found.</td></tr>';
+
+      // Load General Feedback
+      const feedback = await window.api.fetchData('getuserotherfeedback');
+      window.feedbackData = feedback; // For modal
+      
+      // Calculate avg rating
+      if(feedback.length > 0) {
+        const avg = feedback.reduce((acc, curr) => acc + curr.rating, 0) / feedback.length;
+        document.getElementById('stat-rating').innerText = avg.toFixed(1) + ' / 5';
+      }
+
+      const fbBody = document.querySelector('#fbTable tbody');
+      fbBody.innerHTML = feedback.map(f => {
+        return `
+        <tr>
+          <td>#${f.id}</td>
+          <td>${new Date(f.createdAt).toLocaleDateString()}</td>
+          <td>${f.policeStation}</td>
+          <td><strong style="color:var(--accent)">${f.rating}/5</strong></td>
+          <td><button class="btn btn-outline" onclick="openFbModal('${f.id}')" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">Manage</button></td>
+        </tr>
+      `}).join('') || '<tr><td colspan="5" style="text-align:center;">No feedback found.</td></tr>';
+    }
+
+    window.addEventListener('DOMContentLoaded', loadDashboards);
+
+    // Appointments Modal
+    function openAppModal(id) {
+      const app = window.appointmentsData.find(a => a.id == id);
+      if(!app) return;
+      document.getElementById('appModalId').innerText = app.id;
+      document.getElementById('appModalDate').innerText = new Date(app.createdAt).toLocaleString();
+      document.getElementById('appModalName').innerText = app.name;
+      document.getElementById('appModalContact').innerText = app.phoneNo + ' / ' + (app.email || 'N/A');
+      document.getElementById('appModalAddress').innerText = app.address + ' - ' + (app.pinCode || '');
+      document.getElementById('appModalPurpose').innerText = app.purpose;
+      document.getElementById('appModalStatusSelect').value = app.status || 'Pending';
+      document.getElementById('appModal').classList.add('show');
+    }
+    function closeAppModal() {
+      document.getElementById('appModal').classList.remove('show');
+    }
+    async function updateAppStatus() {
+      const id = document.getElementById('appModalId').innerText;
+      const status = document.getElementById('appModalStatusSelect').value;
+      const btn = document.getElementById('appStatusBtn');
+      btn.innerText = 'Updating...';
+      btn.disabled = true;
+      const res = await window.api.submitForm('updateAppointmentStatus', { id, status });
+      if (res.success) {
+        closeAppModal();
+        loadDashboards();
+      }
+      btn.innerText = 'Update Status';
+      btn.disabled = false;
+    }
+
+    // Feedback Modal
+    function openFbModal(id) {
+      const fb = window.feedbackData.find(f => f.id == id);
+      if(!fb) return;
+      document.getElementById('fbModalId').innerText = fb.id;
+      document.getElementById('fbModalDate').innerText = new Date(fb.createdAt).toLocaleString();
+      document.getElementById('fbModalName').innerText = fb.name;
+      document.getElementById('fbModalContact').innerText = fb.phone;
+      document.getElementById('fbModalStation').innerText = fb.policeStation;
+      document.getElementById('fbModalRating').innerText = fb.rating + '/5';
+      document.getElementById('fbModalDesc').innerText = fb.feedback;
+      document.getElementById('fbModal').classList.add('show');
+    }
+    function closeFbModal() {
+      document.getElementById('fbModal').classList.remove('show');
+    }
+  </script>
+
+  <!-- Appointment Modal -->
+  <div id="appModal" class="modal">
+    <div class="modal-content">
+      <button class="close-btn" onclick="closeAppModal()">&times;</button>
+      <div class="modal-header">
+        <h3>Appointment Details</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">ID: #<span id="appModalId"></span> | Date: <span id="appModalDate"></span></p>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 0.5rem;">
+        <p><strong>Attendee:</strong> <span id="appModalName"></span></p>
+        <p><strong>Contact:</strong> <span id="appModalContact"></span></p>
+        <p><strong>Address:</strong> <span id="appModalAddress"></span></p>
+        <div>
+          <strong>Purpose:</strong>
+          <div style="background: rgba(0,0,0,0.03); padding: 1rem; border-radius: 8px; margin-top: 0.5rem;" id="appModalPurpose"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div style="flex-grow: 1;">
+          <label class="form-label" style="margin-bottom: 0.2rem; font-size: 0.9rem;">Update Status</label>
+          <select id="appModalStatusSelect" class="form-control" style="padding: 0.5rem;">
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+        <button id="appStatusBtn" class="btn btn-primary" onclick="updateAppStatus()" style="padding: 0.5rem 1rem;">Update Status</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Modal -->
+  <div id="fbModal" class="modal">
+    <div class="modal-content">
+      <button class="close-btn" onclick="closeFbModal()">&times;</button>
+      <div class="modal-header">
+        <h3>Feedback Details</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">ID: #<span id="fbModalId"></span> | Date: <span id="fbModalDate"></span></p>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 0.5rem;">
+        <p><strong>Author:</strong> <span id="fbModalName"></span></p>
+        <p><strong>Contact:</strong> <span id="fbModalContact"></span></p>
+        <p><strong>Station targeted:</strong> <span id="fbModalStation"></span></p>
+        <p><strong>Given Rating:</strong> <span id="fbModalRating" style="color:var(--accent); font-weight:bold;"></span></p>
+        <div>
+          <strong>Feedback Content:</strong>
+          <div style="background: rgba(0,0,0,0.03); padding: 1rem; border-radius: 8px; margin-top: 0.5rem;" id="fbModalDesc"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

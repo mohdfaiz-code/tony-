@@ -1,0 +1,9 @@
+@echo off
+echo Starting Telangana Police Backend Server...
+start cmd /k "cd backend && node server.js"
+
+echo Waiting for server to start...
+timeout /t 2 /nobreak > nul
+
+echo Opening Frontend in default browser...
+start frontend\index.html

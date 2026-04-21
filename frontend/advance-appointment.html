@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Advance Appointment - Telangana Police</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-glow"></div>
+  
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <img src="pngwing.com.png" alt="Logo">
+      <span>Telangana Police</span>
+    </a>
+    <a href="index.html" class="btn btn-outline">Back to Home</a>
+  </nav>
+
+  <div class="container animate-fade-in" style="max-width: 800px;">
+    <h1 class="heading-primary" style="font-size: 2.5rem; text-align: center;">Advance Booking Request</h1>
+    
+    <div class="glass-card" style="margin-top: 2rem;">
+      <form id="advAppForm">
+        
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="Name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">City/District</label>
+            <input type="text" id="City" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" id="PhoneNo" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" id="Email" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Full Address</label>
+          <textarea id="Address" class="form-control" rows="2" required></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Nature of Visit</label>
+            <input type="text" id="Purpose" class="form-control" placeholder="E.g. VIP Visit, Event Security" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Additional Details / Reasons</label>
+          <textarea id="Details" class="form-control" rows="4"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+          Request Advance Slot
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.getElementById('advAppForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const payload = {
+        Name: document.getElementById('Name').value,
+        City: document.getElementById('City').value,
+        PhoneNo: document.getElementById('PhoneNo').value,
+        Email: document.getElementById('Email').value,
+        Address: document.getElementById('Address').value,
+        Purpose: document.getElementById('Purpose').value,
+        Details: document.getElementById('Details').value,
+      };
+
+      const res = await window.api.submitForm('advanceapointment', payload);
+      if(res.success) {
+        document.getElementById('advAppForm').reset();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Book Appointment - Telangana Police</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-glow"></div>
+  
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <img src="pngwing.com.png" alt="Logo">
+      <span>Telangana Police</span>
+    </a>
+    <a href="index.html" class="btn btn-outline">Back to Home</a>
+  </nav>
+
+  <div class="container animate-fade-in" style="max-width: 800px;">
+    <h1 class="heading-primary" style="font-size: 2.5rem; text-align: center;">Book Appointment</h1>
+    
+    <div class="glass-card" style="margin-top: 2rem;">
+      <form id="appointmentForm">
+        
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" id="phone" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" id="email" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pin Code</label>
+            <input type="text" id="pincode" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          <textarea id="address" class="form-control" rows="2" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Purpose of Visit</label>
+          <select id="purpose" class="form-control" required>
+            <option value="" disabled selected>Select...</option>
+            <option value="Passport Verification">Passport Verification</option>
+            <option value="Complaint Followup">Complaint Followup</option>
+            <option value="General Inquiry">General Inquiry</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+          Schedule Meeting
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.getElementById('appointmentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const payload = {
+        name: document.getElementById('name').value,
+        phoneNo: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        pinCode: document.getElementById('pincode').value,
+        address: document.getElementById('address').value,
+        purpose: document.getElementById('purpose').value,
+      };
+
+      const res = await window.api.submitForm('appointment', payload);
+      if(res.success) {
+        document.getElementById('appointmentForm').reset();
+      }
+    });
+  </script>
+</body>
+</html>

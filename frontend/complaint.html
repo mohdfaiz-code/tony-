@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register Complaint - Telangana Police</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-glow"></div>
+  
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <img src="pngwing.com.png" alt="Logo">
+      <span>Telangana Police</span>
+    </a>
+    <a href="index.html" class="btn btn-outline">Back to Home</a>
+  </nav>
+
+  <div class="container animate-fade-in" style="max-width: 800px;">
+    <h1 class="heading-primary" style="font-size: 2.5rem; text-align: center;">Register a Complaint</h1>
+    
+    <div class="glass-card" style="margin-top: 2rem;">
+      <form id="complaintForm">
+        
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="name" class="form-control" placeholder="John Doe">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" id="email" class="form-control" placeholder="john@example.com">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" id="phone" class="form-control" placeholder="9876543210" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pin Code</label>
+            <input type="text" id="pincode" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Full Address</label>
+          <textarea id="address" class="form-control" rows="3" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Select Police Station</label>
+          <select id="station" class="form-control" required>
+            <option value="" disabled selected>Select a station...</option>
+            <option value="Hyderabad Central">Hyderabad Central PF</option>
+            <option value="Cyberabad">Cyberabad Station</option>
+            <option value="Rachakonda">Rachakonda Station</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Complaint Details</label>
+          <textarea id="complaintText" class="form-control" rows="5" placeholder="Describe the incident..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+          Submit Securely
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.getElementById('complaintForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const payload = {
+        Name: document.getElementById('name').value,
+        Email: document.getElementById('email').value,
+        PhoneNo: document.getElementById('phone').value,
+        PinCode: document.getElementById('pincode').value,
+        Address: document.getElementById('address').value,
+        PoliceStationName: document.getElementById('station').value,
+        complaint: document.getElementById('complaintText').value,
+        ImgUpload: null // To be implemented with file reader if needed later
+      };
+
+      const res = await window.api.submitForm('complain', payload);
+      if(res.success) {
+        document.getElementById('complaintForm').reset();
+        // The api.js will parse the whole object into res.data
+        alert(`IMPORTANT: Complaint Registered Successfully.\nYour Tracking Complaint Number is: ${res.data.complaintNumber}\n\nPlease save this number to track your status.`);
+      }
+    });
+  </script>
+</body>
+</html>

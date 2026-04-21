@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Police Station Login - Telangana Police</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body style="justify-content: center; align-items: center;">
+  <div class="bg-glow"></div>
+  
+  <div class="container animate-fade-in" style="max-width: 450px; padding: 0;">
+    <div class="glass-card" style="text-align: center;">
+      <img src="pngwing.com.png" alt="Logo" style="height: 80px; margin-bottom: 1rem;">
+      <h2 class="heading-secondary" style="margin-bottom: 0.5rem;">Station Login</h2>
+      <p style="color: var(--text-muted); margin-bottom: 2rem;">Authorized Personnel Only</p>
+      
+      <form id="loginForm">
+        <div class="form-group" style="text-align: left;">
+          <label class="form-label">Station Username</label>
+          <input type="text" id="username" class="form-control" placeholder="E.g. policeAdmin" required>
+        </div>
+        <div class="form-group" style="text-align: left;">
+          <label class="form-label">Password</label>
+          <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+          Secure Login
+        </button>
+      </form>
+      
+      <div style="margin-top: 1.5rem;">
+        <a href="index.html" style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">← Back to Portal</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value
+      };
+      
+      const res = await window.api.submitForm('login', payload);
+      if(res.success && res.data.role === 'police') {
+        localStorage.setItem('session_token', res.data.token);
+        localStorage.setItem('session_role', res.data.role);
+        window.location.href = 'dashboard_police.html';
+      } else if (res.success && res.data.role !== 'police') {
+        window.api.showToast('You do not have Station tier permissions.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
